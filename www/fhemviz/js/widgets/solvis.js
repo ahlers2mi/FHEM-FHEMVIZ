@@ -1,5 +1,5 @@
 /*
- * FHEMVIZ - Solvis-Heizung/Solarthermie (v0.34.15).
+ * FHEMVIZ - Solvis-Heizung/Solarthermie (v0.34.15, Handy-Ansicht v0.40.5).
  * Anlagenschema-Kachel fuer ein SolvisClient-Geraet: Solar (Kollektor/
  * Leistung/Ertrag/Durchfluss) links, Schichtspeicher (oben/mitte/unten) als
  * Zylinder in der Mitte, Verbraucher (Warmwasser/Heizkreise) rechts,
@@ -9,6 +9,17 @@
  * SE, A01, A12 - unabhaengig vom deutschen Suffix). Aktivierung:
  * attr <geraet> vizWidget solvis. Empfehlung: vizSize 2x2.
  * Sensorwert 250 = "nicht verbunden" -> wird als "–" gezeigt.
+ *
+ * Handy-Ansicht (schmaler als 520 px, seit v0.40.5): dieselbe Kachel, per CSS
+ * umgestellt - Brenner und Aussentemperatur als Plaketten im Kopf, der
+ * Speicher als beschriftete Schichten ueber die volle Breite, die Waerme-
+ * Werte als Kacheln zu zweit, Zeilen ohne Fuehler fallen weg, und der
+ * Solarblock schrumpft auf eine Zeile, solange die Solarpumpe steht.
+ * Die breite Ansicht (Tablet/TV) bleibt das dreispaltige Anlagenschema.
+ *
+ * Feineinstellung der Heizkurve (C09 = HK1, C15 = HK2) steht als Zeile
+ * "Kurve HK n" bei der Waerme - nur fuer Heizkreise, die nicht im Standby
+ * sind (C06/C12 Anlagenmodus).
  */
 
 import { FhemvizWidget } from "./base-widget.js";
@@ -67,10 +78,56 @@ const SOLVIS_CSS = `
   :host([data-tv]) .sv-cyl .seg { font-size: 1.15rem; }
   :host([data-tv]) .sv-foot { font-size: 1rem; }
 
+  /* Nur in der Handy-Ansicht sichtbar */
+  .sv-head { display: block; }
+  .sv-pills, .sv-idle, .sv-cyl .sn, .sv-k .kx { display: none; }
+  .sv-pill {
+    font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+    color: var(--viz-muted, #77808c); background: var(--viz-raised, #1c212a);
+  }
+  .sv-pill b { font-weight: 600; color: var(--viz-text, #e8eaed); }
+  .sv-pill.on { color: var(--viz-ok, #34c77b); }
+  .sv-pill.on b { color: var(--viz-ok, #34c77b); }
+  .sv-pill.cold b { color: var(--viz-action, #4c8dff); }
+
   @media (max-width: 520px) {
-    .sv-grid { grid-template-columns: 1fr; }
-    .sv-tank { order: -1; }
-    .sv-cyl { width: 100%; min-height: 112px; height: 112px; }
+    .sv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sv-pills { display: flex; gap: 6px; flex-shrink: 0; }
+    .sv-foot { display: none; }
+
+    .sv-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
+    .sv-tank { order: -1; align-items: stretch; }
+    .sv-tank .sv-cap { display: none; }
+    .sv-cyl { width: 100%; min-height: 0; height: auto; padding: 0; border-radius: 12px; }
+    .sv-cyl .seg {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+      padding: 9px 12px; font-size: 1.1rem;
+    }
+    .sv-cyl .sn {
+      display: inline; font-size: 0.8rem; font-weight: 400;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* Waerme: Kacheln zu zweit, Zeilen ohne Fuehler fallen weg */
+    .sv-load { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .sv-load .sv-h, .sv-row.na { display: none; }
+    .sv-load .sv-row {
+      flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 9px 12px; border-radius: 10px; background: var(--viz-raised, #1c212a);
+    }
+    .sv-load .sv-row.wide { grid-column: 1 / -1; }
+    .sv-load .sv-k { font-size: 0.74rem; max-width: 100%; }
+    .sv-load .sv-k .kx { display: inline; }
+    .sv-load .sv-v { font-size: 1.45rem; }
+
+    /* Solar: steht die Pumpe, reicht eine Zeile */
+    .sv:not(.solar-on) .sv-solar { display: none; }
+    .sv:not(.solar-on) .sv-idle {
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-top: 9px; margin-top: 12px; border-top: 1px solid var(--viz-border, #262c35);
+      font-size: 0.8rem; color: var(--viz-muted, #77808c);
+    }
+    .sv-idle b { color: var(--viz-text, #e8eaed); font-weight: 600; }
   }
 `;
 
@@ -101,9 +158,13 @@ export class FhemvizSolvis extends FhemvizWidget {
     return { txt: this.fmtNum(String(n), dec), cls, unit: "°C" };
   }
 
-  _row(k, prefix, dec = 1) {
+  /** kx = Vorsatz, der nur in der Handy-Ansicht vor der Beschriftung steht. */
+  _row(k, prefix, dec = 1, kx = "", extra = "") {
     const t = this._temp(prefix, dec);
-    return `<div class="sv-row"><span class="sv-k">${this.escape(k)}</span>
+    const cls = "sv-row" + (t.txt === "–" ? " na" : "") + (extra ? " " + extra : "");
+    return `<div class="${cls}"><span class="sv-k">${
+      kx ? `<span class="kx">${this.escape(kx)} </span>` : ""
+    }${this.escape(k)}</span>
       <span class="sv-v ${t.cls}">${t.txt}${t.unit && t.txt !== "–" ? `<span class="u">${t.unit}</span>` : ""}</span></div>`;
   }
 
@@ -112,6 +173,38 @@ export class FhemvizSolvis extends FhemvizWidget {
     const txt = n === null ? "–" : this.fmtNum(String(n), dec);
     return `<div class="sv-row"><span class="sv-k">${this.escape(k)}</span>
       <span class="sv-v">${txt}${n === null ? "" : `<span class="u">${unit}</span>`}</span></div>`;
+  }
+
+  /**
+   * Feineinstellung der Heizkurve je Heizkreis: C09 (HK1) und C15 (HK2).
+   * Ein Heizkreis im Standby (C06/C12) heizt nicht - seine Kurve sagt dann
+   * nichts und bleibt weg. Rueckgabe: [{ k, txt }].
+   */
+  _kurven() {
+    const out = [];
+    [["C09", "C06", 1], ["C15", "C12", 2]].forEach(([fein, modus, nr]) => {
+      const n = this._num(fein);
+      if (n === null) return;
+      if (/standby/i.test(this.plain(this._raw(modus)))) return;
+      const r = Math.round(n);
+      out.push({ k: `Kurve HK${nr}`, txt: (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r) });
+    });
+    return out;
+  }
+
+  /** Tagesertrag als Zahl (oder null) - fuer die einzeilige Solar-Anzeige. */
+  _ertragHeute() {
+    const r = this.device.readings || {};
+    const keys = Object.keys(r);
+    const zahl = (v) => {
+      const n = parseFloat(String(v).replace(",", "."));
+      return isNaN(n) ? null : n;
+    };
+    const today = keys.find((k) => /^statSE\.[^ ]*Today$/.test(k));
+    if (today !== undefined && zahl(r[today]) !== null) return zahl(r[today]);
+    const stat = keys.find((k) => /^statSE\.[^ ]*_kWh$/.test(k) || k === "statSE");
+    const m = stat !== undefined && String(r[stat]).match(/Day:\s*([\d.,]+)/);
+    return m ? zahl(m[1]) : null;
   }
 
   /**
@@ -174,14 +267,41 @@ export class FhemvizSolvis extends FhemvizWidget {
     // (die Mitte war kaelter als der Boden) und S01, der heisseste und
     // wichtigste Wert, fehlte ganz.
     const schichten = [
-      ["S01", "Warmwasserpuffer"],
-      ["S04", "Heizungspuffer oben"],
-      ["S09", "Heizungspuffer unten"],
-      ["S03", "Speicherreferenz"],
+      ["S01", "Warmwasserpuffer", "Warmwasser-Puffer"],
+      ["S04", "Heizungspuffer oben", "Heizung oben"],
+      ["S09", "Heizungspuffer unten", "Heizung unten"],
+      ["S03", "Speicherreferenz", "Speicher unten"],
     ]
-      .map(([p, name]) => ({ p, name, t: this._temp(p), n: this._num(p) }))
+      .map(([p, name, kurz]) => ({ p, name, kurz, t: this._temp(p), n: this._num(p) }))
       .filter((s) => s.t.txt !== "–"); // nicht angeschlossene Fuehler weglassen
     const aussen = this._temp("S10");
+    const kollektor = this._temp("S08");
+    const heute = this._ertragHeute();
+
+    // Waerme-Zeilen. In der Handy-Ansicht werden sie Kacheln zu zweit; ist
+    // die Zahl der SICHTBAREN ungerade, nimmt die letzte die volle Breite.
+    const waerme = [
+      { k: "Warmwasser", p: "S02" },
+      { k: "Zirkulation", p: "S11" },
+      { k: "Heizkreis 1", p: "S12", kx: "Vorlauf" },
+      { k: "Heizkreis 2", p: "S13", kx: "Vorlauf" },
+    ].map((w) => ({ ...w, da: this._temp(w.p).txt !== "–" }));
+    const kurven = this._kurven();
+    const sichtbar = waerme.filter((w) => w.da).length + kurven.length;
+    const ungerade = sichtbar % 2 === 1;
+    const letzteTemp = kurven.length ? -1 : waerme.map((w) => w.da).lastIndexOf(true);
+    const waermeHtml =
+      waerme
+        .map((w, i) => this._row(w.k, w.p, 1, w.kx || "", ungerade && i === letzteTemp ? "wide" : ""))
+        .join("") +
+      kurven
+        .map(
+          (c, i) =>
+            `<div class="sv-row${ungerade && i === kurven.length - 1 ? " wide" : ""}"><span class="sv-k">${this.escape(
+              c.k
+            )}</span><span class="sv-v">${c.txt}</span></div>`
+        )
+        .join("");
 
     const panel = `<svg class="sv-panel" viewBox="0 0 60 20" fill="none" stroke="currentColor"
       stroke-width="1.4" aria-hidden="true">
@@ -192,7 +312,17 @@ export class FhemvizSolvis extends FhemvizWidget {
     return `
       <style>${SOLVIS_CSS}</style>
       <div class="card sv${solarOn ? " solar-on" : ""}">
-        <span class="label">${this.escape(this.displayName())}</span>
+        <div class="sv-head">
+          <span class="label">${this.escape(this.displayName())}</span>
+          <span class="sv-pills">
+            <span class="sv-pill${brenner ? " on" : ""}">Brenner <b>${brenner ? "an" : "aus"}</b></span>
+            ${
+              aussen.txt !== "–"
+                ? `<span class="sv-pill${aussen.cls === "cold" ? " cold" : ""}">Außen <b>${aussen.txt} °C</b></span>`
+                : ""
+            }
+          </span>
+        </div>
         <div class="sv-grid">
           <div class="sv-col sv-solar">
             <div class="sv-h">Solar</div>
@@ -224,7 +354,7 @@ export class FhemvizSolvis extends FhemvizWidget {
                         (s) =>
                           `<span class="seg" title="${this.escape(
                             s.name + " (" + s.p + ")"
-                          )}">${s.t.txt}°</span>`
+                          )}"><span class="sn">${this.escape(s.kurz)}</span><span class="st">${s.t.txt}°</span></span>`
                       )
                       .join("")
                   : `<span class="seg">–</span>`
@@ -234,11 +364,14 @@ export class FhemvizSolvis extends FhemvizWidget {
           </div>
           <div class="sv-col sv-load">
             <div class="sv-h">Wärme</div>
-            ${this._row("Warmwasser", "S02")}
-            ${this._row("Zirkulation", "S11")}
-            ${this._row("Heizkreis 1", "S12")}
-            ${this._row("Heizkreis 2", "S13")}
+            ${waermeHtml}
           </div>
+        </div>
+        <div class="sv-idle">
+          <span>Solar ruht</span>
+          <span>Kollektor <b>${kollektor.txt}${kollektor.txt !== "–" ? " °C" : ""}</b>${
+            heute !== null ? ` · heute <b>${this.fmtNum(String(heute), 0)} kWh</b>` : ""
+          }</span>
         </div>
         <div class="sv-foot">
           <span>Außen <b>${aussen.txt}${aussen.txt !== "–" ? " °C" : ""}</b></span>
