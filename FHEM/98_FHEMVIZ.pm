@@ -21,7 +21,7 @@
 #   (http://<fhem>:<port>/fhem/fhemviz/index.html) - kein eigener Webserver.
 #
 # Autor:    ahlers2mi
-# Version:  v0.40.4
+# Version:  v0.40.5
 # Lizenz:   GPL v2 oder hoeher (wie FHEM)
 ##############################################################################
 
@@ -48,7 +48,7 @@ use vars qw($readingFnAttributes %defs %attr %modules %data $init_done);
 # "Versionskonflikt: Modul X / Oberflaeche Y". Der Hinweistext schlaegt
 # Strg+F5 vor - das fuehrt in die Irre, wenn in Wahrheit nur der Bump
 # unvollstaendig war (passiert in v0.34.50, siehe PR #126).
-my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.40.4";
+my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.40.5";
 
 # Standard fuer das Attribut hideRooms: technische/Integrations-Raeume, die
 # im Dashboard nicht als eigene Raeume erscheinen sollen. Kommaseparierte
@@ -380,7 +380,7 @@ sub FHEMVIZ_Get {
               . '"background":%s,"backgroundDim":%s,"skin":%s,"skinBlur":%s,"snap":%s,"flash":%s,"sound":%s,"pwa":%s,"page":%s,'
               . '"roomPrefix":%s,"showRooms":%s,"hideRooms":%s,"hideTypes":%s,"hideStates":%s}',
             FHEMVIZ_jsonStr($name),
-            FHEMVIZ_jsonStr("v0.40.4"),
+            FHEMVIZ_jsonStr("v0.40.5"),
             FHEMVIZ_jsonStr($devspec),
             FHEMVIZ_jsonStr($theme),
             $readonly,
@@ -992,6 +992,15 @@ sub FHEMVIZ_Attr {
         Segmentzahl passt sich an. Der Farbverlauf kommt aus den <b>echten
         Temperaturen</b> (stufenlos: 25 °C blau, 55 °C orange, 95 °C rot), ein
         durchgeheizter Speicher ist also auf einen Blick zu sehen.
+        Bei der Wärme steht je Heizkreis die Feineinstellung der Heizkurve
+        („Kurve HK1/HK2", <code>C09</code>/<code>C15</code>), solange der
+        Heizkreis nicht im Standby ist (<code>C06</code>/<code>C12</code>).
+        <b>Handy-Ansicht</b> (schmaler als 520 px, ab v0.40.5): Brenner und
+        Außentemperatur als Plaketten im Kopf, der Speicher als beschriftete
+        Schichten über die volle Breite, die Wärme-Werte als Kacheln zu zweit;
+        Zeilen ohne Fühler fallen weg, und der Solarblock schrumpft auf eine
+        Zeile („Solar ruht", Kollektor, Tagesertrag), solange die Solarpumpe
+        steht.
         Empfehlung <code>vizSize 2x2</code>,
         <code>mediagroup</code> = Media-Gruppe: EINE Kachel für ein
         <code>structure</code>-Gerät aus AV-Receivern/Playern (Denon, HEOS …),

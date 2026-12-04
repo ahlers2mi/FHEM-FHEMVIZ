@@ -11,6 +11,30 @@ Grundwidgets, Skins, TV-Modus. Ab hier ist es einzeln festgehalten.
 
 ---
 
+## v0.40.5 — 03.12.2026
+
+**Solvis-Kachel: aufgeräumte Handy-Ansicht, Feineinstellung der Heizkurve**
+
+Auf dem Handy stand die Kachel als lange Liste da: nachts vier Solar-Nullen,
+zwei Zeilen mit Strich (Zirkulation und Heizkreis 2 haben keinen Fühler) und
+die Speicherschichten ohne Namen.
+
+- **Handy-Ansicht** (schmaler als 520 px): Brenner und Außentemperatur als
+  Plaketten im Kopf; der Speicher über die volle Breite mit benannten
+  Schichten (Warmwasser-Puffer, Heizung oben/unten, Speicher unten), der
+  Farbverlauf aus den echten Temperaturen bleibt; Wärme-Werte als Kacheln zu
+  zweit; Zeilen ohne Fühler fallen weg; steht die Solarpumpe, schrumpft der
+  Solarblock auf eine Zeile („Solar ruht · Kollektor … · heute … kWh“).
+- **Feineinstellung der Heizkurve** als Zeile „Kurve HK1/HK2“ bei der Wärme
+  (`C09`/`C15`), in beiden Ansichten; ein Heizkreis im Standby (`C06`/`C12`)
+  bekommt keine Zeile.
+- Die breite Ansicht (Tablet/TV) bleibt sonst unverändert.
+- Test: `t/widget/probe.html` bekam den Meta-Viewport. Ohne ihn rechnete der
+  mobile Chromium mit 980 px Seitenbreite, `@media`-Regeln der Kacheln griffen
+  im Test nie – die bisherige Handy-Regel der Solvis-Kachel war damit
+  ungeprüft. Drei neue Fälle, `run.js` meldet jetzt, welche Zeilen sichtbar
+  sind.
+
 ## v0.40.4 — 14.11.2026
 
 **Lage-Liste: rechte Spalte breiter und größer**

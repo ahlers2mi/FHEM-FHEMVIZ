@@ -1,5 +1,8 @@
 <!doctype html>
 <meta charset="utf-8" />
+<!-- Ohne diese Zeile rechnet der mobile Chromium mit 980 px Seitenbreite und
+     @media-Regeln der Kacheln (solvis: max-width 520px) greifen im Test nie. -->
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FHEMVIZ Widget-Probe</title>
 <style>
   /* Die Tokens, die jedes Widget voraussetzt. Dunkel, weil die Kacheln so auf

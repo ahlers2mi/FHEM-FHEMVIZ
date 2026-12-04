@@ -117,11 +117,19 @@ async function main() {
           const reihen = [...sr.querySelectorAll(".sv-row")].map((z) => ({
             k: (z.querySelector(".sv-k") || {}).textContent?.trim() || "",
             v: (z.querySelector(".sv-v") || {}).textContent?.trim() || "",
+            s: z.offsetParent !== null, // sichtbar (nicht display:none)
           }));
+          const zu = (sel) => { const e = sr.querySelector(sel); return !!e && e.offsetParent !== null; };
+          const solvis = {
+            pills: zu(".sv-pills"), fuss: zu(".sv-foot"), ruht: zu(".sv-idle"), solar: zu(".sv-solar"),
+            ruhtText: (sr.querySelector(".sv-idle") || {}).textContent?.replace(/\s+/g, " ").trim() || "",
+            schichten: [...sr.querySelectorAll(".sv-cyl .sn")].filter((e) => e.offsetParent !== null).map((e) => e.textContent),
+          };
           const karte = sr.querySelector(".card") || sr.firstElementChild;
           return {
             figs,
             reihen,
+            solvis,
             zeilen: new Set(figs.map((f) => f.top)).size,
             ueberlauf: karte ? karte.scrollWidth - karte.clientWidth : 0,
             hoehe: Math.round(document.getElementById("w").getBoundingClientRect().height),
