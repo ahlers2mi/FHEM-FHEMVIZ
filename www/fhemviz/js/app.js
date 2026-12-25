@@ -19,6 +19,7 @@ import {
 } from "./layout.js";
 import { registerCoreWidgets } from "./widgets/registry.js";
 import { parseMeldung, renderLageListe } from "./lage-liste.js";
+import { froschLos } from "./frosch.js";
 import {
   vizColorFor,
   vizStatesInfo,
@@ -31,7 +32,7 @@ import {
 // Muss zur Modul-Version aus "get config" passen. Weicht sie ab, haengt
 // entweder der Browser-Cache (Strg+F5) oder das Modul wurde nach dem
 // update nicht neu geladen (reload 98_FHEMVIZ).
-const SPA_VERSION = "v0.40.5";
+const SPA_VERSION = "v0.41.0";
 
 const el = (id) => document.getElementById(id);
 
@@ -2265,6 +2266,13 @@ async function main() {
         // vorherigen Seitenzustand wieder her (Scrollstand, auf Mobilgeraeten
         // auch die Skalierung), eine Navigation faengt sauber an. Nach einem
         // Versionswechsel ist genau das gewollt.
+        // set <viz> frosch: der Wetterfrosch hüpft einmal über die sichtbaren
+        // Kacheln (v0.41.0). Reiner Spaß - er fasst keine Kachel innen an und
+        // räumt hinter sich auf; läuft er schon, passiert nichts.
+        if (id === vizDevice + "-frosch") {
+          froschLos();
+          return;
+        }
         if (id === vizDevice + "-reload") {
           setTimeout(() => location.replace(location.href),
                      200 + Math.floor(Math.random() * 2500));
