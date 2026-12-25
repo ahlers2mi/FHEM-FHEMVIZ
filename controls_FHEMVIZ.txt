@@ -1,6 +1,6 @@
-UPD 2026-12-25_18:57:07 104778 FHEM/98_FHEMVIZ.pm
+UPD 2026-12-25_21:27:34 104778 FHEM/98_FHEMVIZ.pm
 UPD 2026-07-26_16:02:19 203778 www/fhemviz/backgrounds/cubes.png
-UPD 2026-10-30_19:32:07 35072 www/fhemviz/css/fhemviz.css
+UPD 2026-12-25_21:27:34 35972 www/fhemviz/css/fhemviz.css
 UPD 2026-08-28_09:21:27 4117 www/fhemviz/css/skin-bento.css
 UPD 2026-07-27_06:38:46 1843 www/fhemviz/css/skin-bento.widget.css
 UPD 2026-11-11_10:10:51 4377 www/fhemviz/css/skin-signal.OFL.txt
@@ -23,7 +23,7 @@ UPD 2026-12-25_18:57:07 66643 www/fhemviz/img/frosch/jump.png
 UPD 2026-12-25_18:57:07 65989 www/fhemviz/img/frosch/stand.png
 UPD 2026-12-25_18:57:07 72988 www/fhemviz/img/frosch/wave.png
 UPD 2026-09-07_08:05:02 2425 www/fhemviz/index.html
-UPD 2026-12-25_18:57:07 89157 www/fhemviz/js/app.js
+UPD 2026-12-25_21:27:34 89157 www/fhemviz/js/app.js
 UPD 2026-08-16_18:23:01 8110 www/fhemviz/js/fhem-client.js
 UPD 2026-12-25_18:57:07 15458 www/fhemviz/js/frosch.js
 UPD 2026-11-11_12:00:56 17000 www/fhemviz/js/lage-liste.js
