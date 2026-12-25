@@ -21,7 +21,7 @@
 #   (http://<fhem>:<port>/fhem/fhemviz/index.html) - kein eigener Webserver.
 #
 # Autor:    ahlers2mi
-# Version:  v0.41.1
+# Version:  v0.41.2
 # Lizenz:   GPL v2 oder hoeher (wie FHEM)
 ##############################################################################
 
@@ -48,7 +48,7 @@ use vars qw($readingFnAttributes %defs %attr %modules %data $init_done);
 # "Versionskonflikt: Modul X / Oberflaeche Y". Der Hinweistext schlaegt
 # Strg+F5 vor - das fuehrt in die Irre, wenn in Wahrheit nur der Bump
 # unvollstaendig war (passiert in v0.34.50, siehe PR #126).
-my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.41.1";
+my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.41.2";
 
 # Standard fuer das Attribut hideRooms: technische/Integrations-Raeume, die
 # im Dashboard nicht als eigene Raeume erscheinen sollen. Kommaseparierte
@@ -389,7 +389,7 @@ sub FHEMVIZ_Get {
               . '"background":%s,"backgroundDim":%s,"skin":%s,"skinBlur":%s,"snap":%s,"flash":%s,"sound":%s,"pwa":%s,"page":%s,'
               . '"roomPrefix":%s,"showRooms":%s,"hideRooms":%s,"hideTypes":%s,"hideStates":%s}',
             FHEMVIZ_jsonStr($name),
-            FHEMVIZ_jsonStr("v0.41.1"),
+            FHEMVIZ_jsonStr("v0.41.2"),
             FHEMVIZ_jsonStr($devspec),
             FHEMVIZ_jsonStr($theme),
             $readonly,
@@ -565,9 +565,11 @@ sub FHEMVIZ_Attr {
         <code>set myViz msg off</code></li>
     <li><a id="FHEMVIZ-set-frosch"></a><b>frosch</b> &ndash;
         l&auml;sst den <b>Wetterfrosch</b> los (ab v0.41.0): er h&uuml;pft
-        einmal &uuml;ber bis zu drei sichtbare Kacheln, bei&szlig;t ein Loch
-        hinein, l&auml;sst die gr&ouml;&szlig;ten Zeichen herunterpurzeln und
-        schubst die Kachel schief. Nach etwa 25 Sekunden winkt er, h&uuml;pft
+        einmal &uuml;ber bis zu drei sichtbare Kacheln, schnappt sich mit der
+        Zunge die gr&ouml;&szlig;ten Zeichen (seit v0.41.2, vorher biss er
+        L&ouml;cher), springt auf die Kachel, die dabei schief kippt, und
+        l&auml;sst den Rest der Schrift herunterpurzeln. Nach etwa 25 Sekunden
+        winkt er, h&uuml;pft
         hinaus, und alles ist wieder heil. Reiner Spa&szlig;: die Kacheln
         werden innen nicht angefasst und laufen darunter normal weiter. Wirkt
         in jedem offenen Browser; l&auml;uft er schon, passiert nichts. Bei
