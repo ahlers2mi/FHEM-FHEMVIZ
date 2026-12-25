@@ -21,7 +21,7 @@
 #   (http://<fhem>:<port>/fhem/fhemviz/index.html) - kein eigener Webserver.
 #
 # Autor:    ahlers2mi
-# Version:  v0.40.5
+# Version:  v0.41.0
 # Lizenz:   GPL v2 oder hoeher (wie FHEM)
 ##############################################################################
 
@@ -48,7 +48,7 @@ use vars qw($readingFnAttributes %defs %attr %modules %data $init_done);
 # "Versionskonflikt: Modul X / Oberflaeche Y". Der Hinweistext schlaegt
 # Strg+F5 vor - das fuehrt in die Irre, wenn in Wahrheit nur der Bump
 # unvollstaendig war (passiert in v0.34.50, siehe PR #126).
-my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.40.5";
+my $FHEMVIZ_VERSION = "98_FHEMVIZ.pm:v0.41.0";
 
 # Standard fuer das Attribut hideRooms: technische/Integrations-Raeume, die
 # im Dashboard nicht als eigene Raeume erscheinen sollen. Kommaseparierte
@@ -247,7 +247,7 @@ sub FHEMVIZ_Undef {
 # ----------------------------------------------------------------------------
 sub FHEMVIZ_Set {
     my ($hash, $name, $cmd, @args) = @_;
-    return "Unknown argument, choose one of scene page show msg reload:noArg"
+    return "Unknown argument, choose one of scene page show msg frosch:noArg reload:noArg"
         if (!defined($cmd));
 
     if ($cmd eq "scene") {
@@ -311,13 +311,22 @@ sub FHEMVIZ_Set {
     # Versionskonflikt, und man muss an jedem Geraet von Hand nachladen.
     # Ein Zaehler statt eines Zeitstempels: das Reading aendert sich damit
     # garantiert, auch wenn zwei Aufrufe in dieselbe Sekunde fallen.
+    # Der Wetterfrosch (v0.41.0): huepft einmal ueber die sichtbaren Kacheln
+    # aller offenen Browser. Zaehler wie bei reload, damit jeder Aufruf ein
+    # Event ausloest.
+    if ($cmd eq "frosch") {
+        readingsSingleUpdate($hash, "frosch",
+            (ReadingsVal($name, "frosch", 0) || 0) + 1, 1);
+        return undef;
+    }
+
     if ($cmd eq "reload") {
         readingsSingleUpdate($hash, "reload",
             (ReadingsVal($name, "reload", 0) || 0) + 1, 1);
         return undef;
     }
 
-    return "Unknown argument $cmd, choose one of scene page show msg reload:noArg";
+    return "Unknown argument $cmd, choose one of scene page show msg frosch:noArg reload:noArg";
 }
 
 # ----------------------------------------------------------------------------
@@ -380,7 +389,7 @@ sub FHEMVIZ_Get {
               . '"background":%s,"backgroundDim":%s,"skin":%s,"skinBlur":%s,"snap":%s,"flash":%s,"sound":%s,"pwa":%s,"page":%s,'
               . '"roomPrefix":%s,"showRooms":%s,"hideRooms":%s,"hideTypes":%s,"hideStates":%s}',
             FHEMVIZ_jsonStr($name),
-            FHEMVIZ_jsonStr("v0.40.5"),
+            FHEMVIZ_jsonStr("v0.41.0"),
             FHEMVIZ_jsonStr($devspec),
             FHEMVIZ_jsonStr($theme),
             $readonly,
@@ -554,6 +563,17 @@ sub FHEMVIZ_Attr {
         <code>set myViz msg X|Blumen|Verlangen nach Wasser 30</code><br>
         <code>set myViz msg Waschmaschine fertig</code><br>
         <code>set myViz msg off</code></li>
+    <li><a id="FHEMVIZ-set-frosch"></a><b>frosch</b> &ndash;
+        l&auml;sst den <b>Wetterfrosch</b> los (ab v0.41.0): er h&uuml;pft
+        einmal &uuml;ber bis zu drei sichtbare Kacheln, bei&szlig;t ein Loch
+        hinein, l&auml;sst die gr&ouml;&szlig;ten Zeichen herunterpurzeln und
+        schubst die Kachel schief. Nach etwa 25 Sekunden winkt er, h&uuml;pft
+        hinaus, und alles ist wieder heil. Reiner Spa&szlig;: die Kacheln
+        werden innen nicht angefasst und laufen darunter normal weiter. Wirkt
+        in jedem offenen Browser; l&auml;uft er schon, passiert nichts. Bei
+        &bdquo;Bewegung reduzieren&ldquo; am Ger&auml;t bleibt er weg.
+        Beispiel:<br>
+        <code>set myViz frosch</code></li>
     <li><a id="FHEMVIZ-set-reload"></a><b>reload</b> &ndash;
         l&auml;dt <b>alle offenen Browser</b> neu (ab v0.37.9). Nach einem
         <code>update</code> + <code>reload 98_FHEMVIZ</code> laufen Wandtablet,

@@ -11,6 +11,28 @@ Grundwidgets, Skins, TV-Modus. Ab hier ist es einzeln festgehalten.
 
 ---
 
+## v0.41.0 — 25.12.2026
+
+**Der Wetterfrosch: `set <viz> frosch`**
+
+Ein Spaß auf Befehl. Ein kleiner Frosch mit gelbem Regenhut hüpft über bis zu
+drei sichtbare Kacheln, beißt ein Loch hinein, lässt die größten Zeichen
+herunterpurzeln und schubst die Kachel schief. Nach etwa 25 Sekunden winkt er
+(„Quak! Lecker.“), hüpft hinaus, und kurz darauf ist alles wieder heil.
+
+- **Auslösen:** `set <viz> frosch` – wirkt in jedem offenen Browser (Zähler-
+  Reading `frosch`, wie bei `reload`). Läuft er schon, passiert nichts.
+- **Fasst keine Kachel innen an.** Löcher, Abdeckungen, fallende Zeichen und
+  der Frosch liegen in einer eigenen Ebene über der Seite; an der Kachel
+  ändert sich nur `transform`, und das wird zurückgesetzt. Live-Events laufen
+  darunter normal weiter.
+- Funktioniert auf Kachel-Seiten und auf der Lage-Seite (Meldungsblock, Liste,
+  Uhr). Bei „Bewegung reduzieren“ am Gerät bleibt er weg.
+- Neues Modul `js/frosch.js`, Bilder in `img/frosch/` (sechs Posen, 330×270,
+  freigestellt; Vorlage vom Nutzer, Vorschau vorab freigegeben).
+- Test `t/seite/cases/frosch.js`: Ebene und Bilder da, Kacheln kippen, danach
+  ist alles restlos weg; zweiter Start während des Laufs wird abgelehnt.
+
 ## v0.40.5 — 03.12.2026
 
 **Solvis-Kachel: aufgeräumte Handy-Ansicht, Feineinstellung der Heizkurve**
