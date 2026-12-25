@@ -1,15 +1,21 @@
 /**
- * FHEMVIZ - der Wetterfrosch (v0.41.0): ein Spaß auf Befehl.
+ * FHEMVIZ - der Wetterfrosch (v0.41.0, Zunge statt Löcher und doppelt so
+ * groß seit v0.41.2): ein Spaß auf Befehl.
  *
  *   set <viz> frosch
  *
- * Ein kleiner Frosch hüpft über bis zu drei sichtbare Kacheln, beißt ein Loch
- * hinein, lässt die größten Zeichen herunterpurzeln und schubst die Kachel
- * schief. Am Ende winkt er, hüpft hinaus, und kurz darauf ist alles wieder
- * heil.
+ * Ein Frosch hüpft über bis zu drei sichtbare Kacheln. Er stellt sich darunter,
+ * schnappt sich mit der Zunge die größten Zeichen - eins nach dem anderen
+ * fliegt ins Maul -, springt dann auf die Kachel, die dabei schief kippt, und
+ * der Rest der Schrift purzelt herunter. Am Ende winkt er, hüpft hinaus, und
+ * kurz darauf ist alles wieder heil.
  *
- * Grundsatz: KEINE Kachel wird innen angefasst. Löcher, Abdeckungen, fallende
- * Zeichen und der Frosch liegen in einer eigenen Ebene (#viz-frosch) über der
+ * Bis v0.41.1 biss er Löcher in die Kacheln. Auf dunklen Kacheln war ein
+ * dunkles Loch kaum zu sehen, und das Maul saß nie dort, wo das Loch entstand -
+ * es sah nach nichts aus. Die Zunge zeigt, WAS er frisst und wohin es geht.
+ *
+ * Grundsatz: KEINE Kachel wird innen angefasst. Abdeckungen, Zunge, fliegende
+ * und fallende Zeichen und der Frosch liegen in einer eigenen Ebene (#viz-frosch) über der
  * Seite; an der Kachel selbst ändert sich nur `transform` (das Kippen), und
  * das wird beim Aufräumen zurückgesetzt. Die Kacheln rendern darunter normal
  * weiter - ein Live-Event während des Spaßes stört nicht und geht nicht
@@ -78,22 +84,8 @@ function ziele() {
   return [k[0], k[Math.floor(k.length / 2)], k[k.length - 1]];
 }
 
-/** Wo in der Kachel gebissen wird: am Symbol, sonst oben links. */
-function bissStelle(z) {
-  const wurzel = z.el.shadowRoot || z.el;
-  for (const s of wurzel.querySelectorAll("svg, img, .lg-sym, .vicon")) {
-    const r = s.getBoundingClientRect();
-    if (r.width >= 16 && r.height >= 16 && r.right <= z.r.right + 1 && r.bottom <= z.r.bottom + 1 &&
-        r.left >= z.r.left - 1 && r.top >= z.r.top - 1) {
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2, g: Math.max(r.width, r.height) };
-    }
-  }
-  const g = Math.min(z.r.width, z.r.height) * 0.45;
-  return { x: z.r.left + g * 0.8, y: z.r.top + g * 0.7, g };
-}
-
 /** Die größten sichtbaren Zeichen einer Kachel samt Ort, Schrift und Farbe. */
-function zeichen(z, max) {
+function zeichen(z, max, lok, sk) {
   const wurzel = z.el.shadowRoot || z.el;
   const knoten = [];
   const w = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT);
@@ -110,16 +102,20 @@ function zeichen(z, max) {
   for (const k of knoten) {
     const t = k.n.nodeValue;
     let bg = null;
+    // Wie stark ist DIESER Text skaliert (zoom am body oder an der App-Fläche)?
+    // Geteilt durch den Maßstab der Ebene ergibt das die Schriftgröße dort.
+    const eigen = k.p.offsetHeight ? k.p.getBoundingClientRect().height / k.p.offsetHeight : sk;
+    const px = (k.groesse * eigen / sk).toFixed(2);
     for (let i = 0; i < t.length && out.length < max; i++) {
       if (!t[i].trim()) continue;
       bereich.setStart(k.n, i); bereich.setEnd(k.n, i + 1);
       const r = bereich.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
-      if (r.left < z.r.left - 1 || r.right > z.r.right + 1 || r.top < z.r.top - 1 || r.bottom > z.r.bottom + 1) continue;
+      if (r.left < z.rv.left - 1 || r.right > z.rv.right + 1 || r.top < z.rv.top - 1 || r.bottom > z.rv.bottom + 1) continue;
       if (bg === null) bg = hintergrund(k.p);
       out.push({
-        ch: t[i], r, bg, farbe: k.cs.color,
-        schrift: `${k.cs.fontStyle} ${k.cs.fontWeight} ${k.cs.fontSize}/${r.height}px ${k.cs.fontFamily}`,
+        ch: t[i], r: lok(r), bg, farbe: k.cs.color,
+        schrift: `${k.cs.fontStyle} ${k.cs.fontWeight} ${px}px/1 ${k.cs.fontFamily}`,
       });
     }
     if (out.length >= max) break;
@@ -127,21 +123,12 @@ function zeichen(z, max) {
   return out;
 }
 
-function zackig() {
-  const p = [], n = 14;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, r = zufall(36, 50);
-    p.push(`${(50 + Math.cos(a) * r).toFixed(1)}% ${(50 + Math.sin(a) * r).toFixed(1)}%`);
-  }
-  return `polygon(${p.join(",")})`;
-}
-
 const CSS = `
 #viz-frosch{position:fixed;inset:0;z-index:205;pointer-events:none;overflow:hidden;contain:layout style}
 #viz-frosch .vf-geist{position:absolute;transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
-#viz-frosch .vf-loch,#viz-frosch .vf-fleck{position:absolute}
-#viz-frosch .vf-loch{transform:scale(.2);transition:transform .16s ease-out}
-#viz-frosch .vf-loch.an{transform:scale(1)}
+#viz-frosch .vf-fleck{position:absolute}
+#viz-frosch .vf-zunge{position:absolute;left:0;top:0;border-radius:99px;background:#ff6f91;transform-origin:0 50%;display:none}
+#viz-frosch .vf-zunge i{position:absolute;border-radius:50%;background:#ff6f91}
 #viz-frosch .vf-z{position:absolute;left:0;top:0;white-space:pre;will-change:transform}
 #viz-frosch .vf-frosch{position:absolute;left:0;top:0;will-change:transform}
 #viz-frosch .vf-frosch img{position:absolute;inset:0;width:100%;height:100%;opacity:0}
@@ -171,7 +158,7 @@ export async function froschLos(opts = {}) {
   const tempo = opts.tempo > 0 ? opts.tempo : 1;
   const warte = (ms) => new Promise((r) => setTimeout(r, ms / tempo));
   const gekippt = [];                      // {el, transform, transition, origin}
-  let ebene = null, physikAn = true;
+  let ebene = null, physikAn = true, gefressen = 0;
 
   try {
     ebene = document.createElement("div");
@@ -182,8 +169,24 @@ export async function froschLos(opts = {}) {
     ebene.appendChild(stil);
     document.body.appendChild(ebene);
 
-    const vw = window.innerWidth, vh = window.innerHeight;
-    const fh = Math.round(Math.max(64, Math.min(150, vh * 0.12)));
+    // Maßstab der Ebene. Mit attr zoom / ?width= (Wandtablet: "Breite 1000")
+    // ist die Seite skaliert - und die Ebene hängt im body, wird also
+    // MITSKALIERT. getBoundingClientRect liefert aber Schirm-Pixel. Ohne
+    // Umrechnung landete alles um den Faktor versetzt und vergrößert: die
+    // Abdeckflecken lagen als große Balken neben der Schrift (gemessen im
+    // TV-Profil 1280 px breit bei width=1000, Faktor 1,28).
+    // Darum: alles, was aus getBoundingClientRect kommt, durch lok() ins Maß
+    // der Ebene; vw/vh sind ihre unskalierte Größe.
+    const er = ebene.getBoundingClientRect();
+    const sk = ebene.offsetWidth ? er.width / ebene.offsetWidth : 1;
+    const lok = (r) => ({
+      left: (r.left - er.left) / sk, top: (r.top - er.top) / sk, width: r.width / sk, height: r.height / sk,
+      right: (r.right - er.left) / sk, bottom: (r.bottom - er.top) / sk,
+    });
+    const vw = ebene.offsetWidth, vh = ebene.offsetHeight;
+    for (const z of liste) { z.rv = z.r; z.r = lok(z.r); }
+    // Doppelt so groß wie bis v0.41.1 (dort 12 % der Schirmhöhe, 64-150 px).
+    const fh = Math.round(Math.max(128, Math.min(300, vh * 0.24)));
     const fw = Math.round(fh * SEITEN);
 
     // --- Frosch ----------------------------------------------------------
@@ -229,6 +232,52 @@ export async function froschLos(opts = {}) {
       });
     };
 
+    // --- Zunge ------------------------------------------------------------
+    const zunge = document.createElement("div");
+    zunge.className = "vf-zunge";
+    const dick = Math.max(7, Math.round(fh * 0.065));
+    zunge.style.height = dick + "px"; zunge.style.marginTop = -dick / 2 + "px";
+    const spitze = document.createElement("i");
+    spitze.style.cssText = `width:${dick * 1.9}px;height:${dick * 1.9}px;right:${-dick * 0.9}px;top:${-dick * 0.45}px`;
+    zunge.appendChild(spitze);
+    ebene.appendChild(zunge);                 // nach dem Frosch = davor gezeichnet
+    // Wo das Maul in der Pose "bite" sitzt (Bild 330x270, Figur unten mittig).
+    const maul = () => ({ x: F.x + F.dir * fw * 0.12, y: F.y - fh * 0.43 });
+    const lauf = (ms, fn) => new Promise((fertig) => {
+      const t0 = performance.now(), dauer = ms / tempo;
+      const schritt = (jetzt) => {
+        const t = Math.min(1, (jetzt - t0) / dauer); fn(t);
+        if (t < 1) requestAnimationFrame(schritt); else fertig();
+      };
+      requestAnimationFrame(schritt);
+    });
+    /** Ein Zeichen wegschnappen: Fleck drüber, Kopie fliegt an der Zunge ins Maul. */
+    const schnapp = async (c, z, geist) => {
+      const tx = c.r.left + c.r.width / 2, ty = c.r.top + c.r.height / 2;
+      F.dir = tx >= F.x ? 1 : -1; pose("bite"); setze(F.x, F.y);
+      const m = maul();
+      const lang = Math.hypot(tx - m.x, ty - m.y), winkel = Math.atan2(ty - m.y, tx - m.x);
+      const lege = (k) => { zunge.style.transform = `translate(${m.x}px,${m.y}px) rotate(${winkel}rad) scaleX(${k})`; };
+      zunge.style.width = lang + "px"; lege(0); zunge.style.display = "block";
+      await lauf(150, lege);
+      const fleck = document.createElement("div");
+      fleck.className = "vf-fleck";
+      fleck.style.cssText = `left:${c.r.left - z.r.left - 1}px;top:${c.r.top - z.r.top - 1}px;` +
+        `width:${c.r.width + 2}px;height:${c.r.height + 2}px;background:${c.bg}`;
+      geist.appendChild(fleck);
+      const el = document.createElement("span");
+      el.className = "vf-z"; el.textContent = c.ch; el.style.font = c.schrift; el.style.color = c.farbe;
+      ebene.insertBefore(el, frosch);
+      await lauf(190, (t) => {
+        const k = 1 - t; lege(k);
+        el.style.transform = `translate(${m.x + (tx - m.x) * k - c.r.width / 2}px,${m.y + (ty - m.y) * k - c.r.height / 2}px) scale(${0.35 + 0.65 * k})`;
+      });
+      el.remove();
+      zunge.style.display = "none";
+      gefressen++;
+      pose("chew"); await warte(260);
+    };
+
     // --- fallende Zeichen ------------------------------------------------
     const koerper = [];
     let zuletzt = performance.now();
@@ -257,38 +306,28 @@ export async function froschLos(opts = {}) {
     for (let i = 0; i < liste.length; i++) {
       const z = liste[i];
       if (!z.el.isConnected) continue;
-      z.r = z.el.getBoundingClientRect();
+      z.rv = z.el.getBoundingClientRect(); z.r = lok(z.rv);
       const geist = document.createElement("div");
       geist.className = "vf-geist";
       geist.style.cssText = `left:${z.r.left}px;top:${z.r.top}px;width:${z.r.width}px;height:${z.r.height}px`;
       ebene.insertBefore(geist, frosch);
-      const dahinter = hintergrund(z.el.parentElement || document.body);
 
-      // 1) hinhüpfen und abbeißen
-      const b = bissStelle(z);
-      const g = Math.max(34, Math.min(b.g * 1.25, z.r.height * 0.8, z.r.width * 0.5));
-      await huepf(Math.min(vw - fw / 2, b.x + g * 0.5 + fw * 0.28), Math.min(vh - 4, b.y + g * 0.45 + fh * 0.3));
-      F.dir = -1; setze(F.x, F.y);
-      const bisse = [[0.3, 0.1, 0.5], [0.1, -0.2, 0.56], [-0.14, 0.16, 0.6], [0, 0, 1]];
-      for (const [dx, dy, s] of bisse) {
-        const loch = document.createElement("div");
-        loch.className = "vf-loch";
-        const gr = g * s;
-        loch.style.cssText = `left:${b.x - z.r.left + dx * g - gr / 2}px;top:${b.y - z.r.top + dy * g - gr / 2}px;` +
-          `width:${gr}px;height:${gr}px;background:${dahinter};clip-path:${zackig()}`;
-        geist.appendChild(loch);
-        pose("bite"); await warte(110);
-        loch.classList.add("an"); await warte(120);
-        pose("chew"); await warte(190);
-      }
+      // 1) unter (oder neben) die Kachel hüpfen und die größten Zeichen
+      //    wegschnappen - von dort verdeckt er sie nicht, die Zunge schnellt hoch
+      const zs = zeichen(z, 26, lok, sk);
+      const happen = zs.slice(0, Math.min(4, zs.length));
+      const rest = zs.slice(happen.length);
+      const seite = i === 0 ? 1 : -1;
+      const sx = Math.max(fw * 0.45, Math.min(vw - fw * 0.45, z.r.left + z.r.width / 2 + seite * z.r.width * 0.3));
+      await huepf(sx, Math.min(vh - 4, z.r.bottom + fh * 0.92));
+      for (const c of happen) await schnapp(c, z, geist);
       pose("stand");
 
-      // 2) auf die Schrift springen, die größten Zeichen purzeln
-      const zs = zeichen(z, 26);
-      if (zs.length) {
-        const m = zs[Math.floor(zs.length / 2)].r;
-        await huepf(Math.max(fw / 2, Math.min(vw - fw / 2, m.left + m.width / 2)), Math.min(vh - 4, m.top + fh * 0.35));
-        zs.forEach((c, k) => {
+      // 2) auf die Kachel springen, der Rest der Schrift purzelt
+      if (rest.length) {
+        const m = rest[Math.floor(rest.length / 2)].r;
+        await huepf(Math.max(fw / 2, Math.min(vw - fw / 2, m.left + m.width / 2)), Math.min(vh - 4, m.bottom + fh * 0.25));
+        rest.forEach((c, k) => {
           const fleck = document.createElement("div");
           fleck.className = "vf-fleck";
           fleck.style.cssText = `left:${c.r.left - z.r.left - 1}px;top:${c.r.top - z.r.top - 1}px;` +
@@ -315,11 +354,11 @@ export async function froschLos(opts = {}) {
     }
 
     // --- Abgang ----------------------------------------------------------
-    await huepf(vw / 2, Math.min(vh - 6, vh * 0.62));
+    await huepf(vw / 2, Math.min(vh - 6, vh * 0.7));
     F.dir = 1; pose("wave"); setze(F.x, F.y);
     const blase = document.createElement("div");
     blase.className = "vf-blase";
-    blase.textContent = opts.text || "Quak! Lecker.";
+    blase.textContent = opts.text || (gefressen ? "Quak! Lecker Zahlen." : "Quak!");
     ebene.appendChild(blase);
     blase.style.transform = `translate(${Math.max(6, Math.min(vw - blase.offsetWidth - 6, F.x - 26))}px,${F.y - fh - blase.offsetHeight - 10}px)`;
     blase.classList.add("an");

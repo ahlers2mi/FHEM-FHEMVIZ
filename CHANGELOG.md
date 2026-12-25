@@ -11,6 +11,31 @@ Grundwidgets, Skins, TV-Modus. Ab hier ist es einzeln festgehalten.
 
 ---
 
+## v0.41.2 — 25.12.2026
+
+**Wetterfrosch: doppelt so groß, Zunge statt Löcher**
+
+Auf dem Wandtablet war der Frosch zu klein, und das Fressen „sah komisch aus“:
+ein dunkles Loch auf einer dunklen Kachel ist kaum zu sehen, und das Maul saß
+nie dort, wo das Loch entstand.
+
+- **Doppelt so groß:** 24 % der Schirmhöhe (128–300 px) statt 12 %.
+- **Zunge statt Löcher:** er stellt sich unter die Kachel, reißt das Maul auf
+  und schnappt sich bis zu vier der größten Zeichen – jedes fliegt an der
+  Zunge ins Maul, dann kaut er. Danach springt er auf die Kachel, sie kippt,
+  und der Rest der Schrift purzelt wie bisher.
+- Sprechblase am Ende: „Quak! Lecker Zahlen.“
+- **Behoben: auf skalierten Seiten lag alles daneben.** Mit `attr zoom` bzw.
+  `?width=` (Wandtablet: „Breite 1000“) wird die Seite skaliert, die
+  Frosch-Ebene mit – die Positionen kamen aber in Schirm-Pixeln. Löcher und
+  Abdeckungen landeten um den Faktor versetzt und vergrößert (im TV-Profil
+  1,28). Jetzt wird alles ins Maß der Ebene umgerechnet; der Test prüft, dass
+  kein Abdeckfleck zum Balken wird.
+- Weiterhin wird keine Kachel innen angefasst (Abdeckflecken und Kopien der
+  Zeichen liegen in der eigenen Ebene). Vorschau vorab vom Nutzer freigegeben.
+
+---
+
 ## v0.41.1 — 25.12.2026
 
 **Behoben: `vizHero full` auf dem Handy – die Zeichnung verschwand**
