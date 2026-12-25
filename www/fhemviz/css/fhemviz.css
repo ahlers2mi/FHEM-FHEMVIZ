@@ -407,6 +407,23 @@ html:not([data-vizmode="tv"]) .viz-hero.full {
   max-height: calc(var(--viz-vh, 100vh) - var(--viz-header-h, 58px) - 90px);
   overflow: hidden;
 }
+/* Handy (v0.41.1): der Deckel "ein Schirm" gilt hier nicht. Auf 412 px Breite
+ * braucht die watertank-Kachel schon fuer Warnzeile, Zahlen (zweizeilig) und
+ * vier Knoepfe (zwei Reihen) rund 370 px; mit hohem Kopf (Statusleiste +
+ * Hinweise, 150-190 px) blieben vom Schirm 320-400 px - die Zeichnung ist das
+ * einzige Flex-Element und schrumpfte auf 36 px bzw. 0 (gemessen 412x640 und
+ * 412x560, auf dem echten Handy ein Fleck von 20 px). Darunter liefen Zahlen
+ * und Knoepfe aus der Karte (44 px Ueberlauf).
+ * Schmal wird ohnehin gescrollt: die Kachel waechst mit ihrem Inhalt, die
+ * Zeichnung bekommt ihre Hoehe aus der Breite (viewBox 220:108). Die
+ * min-height bleibt, damit eine kleine Kachel den ersten Schirm weiter fuellt. */
+@media (max-width: 600px) {
+  html:not([data-vizmode="tv"]) .viz-hero.full {
+    grid-template-rows: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
 /* Fernseher: die Kachel ist GENAU einen Schirm hoch - nicht mehr (sonst
  * blaettert das Auto-Paging mitten durch die Zeichnung) und nicht weniger.
  *
