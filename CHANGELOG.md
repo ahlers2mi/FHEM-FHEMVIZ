@@ -11,6 +11,25 @@ Grundwidgets, Skins, TV-Modus. Ab hier ist es einzeln festgehalten.
 
 ---
 
+## v0.41.1 — 25.12.2026
+
+**Behoben: `vizHero full` auf dem Handy – die Zeichnung verschwand**
+
+Auf dem Handy stand in der Bewässerungs-Kachel statt des Anlagenschemas nur
+noch ein Fleck von 20 px. Das Vollbild-Band war auf „ein Schirm minus Kopf“
+gedeckelt; mit Statusleiste und Hinweisen im Kopf bleiben davon 320–400 px,
+und Warnzeile, Zahlen und vier Knöpfe brauchen schon rund 370. Die Zeichnung
+ist das einzige Element, das nachgeben darf – gemessen 412×640: 36 px hoch,
+412×560: 0 px und 44 px Überlauf der Karte.
+
+- Schmaler als 600 px wächst das Band jetzt mit seinem Inhalt (dort wird
+  ohnehin gescrollt); die Zeichnung bekommt ihre Höhe wieder aus der Breite
+  (330×162 px auf 412 px Breite, unabhängig von der Schirmhöhe).
+- Tablet, Browser und TV unverändert: der Deckel „ein Schirm“ gilt weiter.
+- Test `t/seite/cases/hero-handy.js`.
+
+---
+
 ## v0.41.0 — 25.12.2026
 
 **Der Wetterfrosch: `set <viz> frosch`**
